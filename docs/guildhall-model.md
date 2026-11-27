@@ -92,3 +92,5 @@ flowchart LR
     OVR -->|"always applies"| B3["secrets block (applies to: *)"]
     OVR -->|"always applies"| B4["stewardship block (applies to: *)"]
 ```
+
+**Variants are not facets** (leidangr#30 §3.8). A facet is a component property that selects trials within one standard. A variant is a module property that selects which standard you read at all. A component in a world no variant covers reads `unevaluated`, not `none`.

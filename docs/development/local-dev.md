@@ -51,7 +51,7 @@ Restart `make dev` after changing config or `PATH` (both are read at startup, no
 
 ## GitHub credentials — what needs one, and what doesn't
 
-`app-config.yaml` reads `${GH_TOKEN}`, which is the name the workspace `.env` already uses; `ws run leidangr` exports that file into the backend, so the normal path needs no extra setup. `make dev` does not, so export it yourself if you start the server that way and intend to write to GitHub.
+`app-config.yaml` reads `${GH_TOKEN}`, which is the name the workspace `.env` already uses; `ws run leidangr` exports that file into the backend, so the normal path needs no extra setup. `make dev` does not, so export it yourself if you start the server that way and intend to write to GitHub. `ws` loads `.env` literally, so `export A=$B` sets the string `$B`: name a config reference after the `.env` variable itself rather than aliasing it.
 
 Reading is unauthenticated-capable and writing is not, which is why the failure shows up late. Catalog locations of `type: url` against public repos — the volundr aspect module, for one — resolve without a token, sharing the low anonymous rate limit. The scaffolder opening an adoption pull request cannot, and reports `No token available for host: github.com, with owner <org>, and repo <name>` at the final step, after every render step has already gone green.
 
@@ -113,3 +113,11 @@ The report also screens the palette for colour-vision confusions and for header 
 3. That's all for entity pages — the app composition picks it up. For a custom page, also set `<Page themeId="myType">`.
 
 An unregistered `themeId` silently falls back to the `home` gradient (Backstage's `getPageTheme` default), so a typo shows green rather than crashing — worth an eyeball when adding one.
+
+## Backstage gotchas without a code comment
+
+The rest (`/create/templates` deep links, MUI's `role="button"` anchors, core-components `Link` and `safeHttpUrl`, the removed `NavItemBlueprint`) are commented where they bite. These three have no such home:
+
+- **`react-router-dom` belongs in a plugin's `peerDependencies`**, not `dependencies`.
+- **The TechDocs mermaid addon needs the root `resolutions`** pinning `@backstage/frontend-plugin-api` and `@backstage/plugin-techdocs-react`, to dedupe them. `package.json` can't carry the comment, so it lives here.
+- **`catalog:register` with `optional: true` persists a location that doesn't resolve yet.** `DefaultLocationService.createLocation` validates only on `dryRun`, so a location whose target isn't merged yet is stored and retried until the merge makes it readable.

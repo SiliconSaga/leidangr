@@ -155,6 +155,10 @@ export function describePoint(point: SeriesPoint): string {
  * with it. A chart that stops at its last measurement leaves the unmeasured
  * stretch outside the frame, which is the quieter half of the same inversion:
  * our silence read back as "still fine".
+ *
+ * A stepped line, not a state band, because the bronze-vs-gap-grey palette
+ * check failed (ΔE 11.8, see METAL). `points` and `tail` would serve a band
+ * unchanged, so the pivot is cheap: revisit when ~6 aspects must show at once.
  */
 export function MedalHistoryChart({
   runs,
