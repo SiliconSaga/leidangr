@@ -9,7 +9,7 @@ SHELL := bash
 COREPACK_ENABLE_DOWNLOAD_PROMPT ?= 0
 export COREPACK_ENABLE_DOWNLOAD_PROMPT
 
-.PHONY: doctor deps dev dev-facts dev-gitea dev-history smoke-gitea smoke-catalog smoke-facts theme-swatches medal-swatches history-swatches test test-app tsc lint config-check secrets ci build-backend image
+.PHONY: doctor deps dev dev-facts dev-gitea dev-history smoke-gitea smoke-catalog smoke-facts theme-swatches medal-swatches history-swatches test test-app tsc lint config-check secrets ci build-backend image smoke-postgres
 
 ## doctor — check Node, Corepack, bao, and required dev ports (no secret values printed)
 doctor:
@@ -103,9 +103,12 @@ tsc:
 lint:
 	corepack yarn backstage-cli repo lint
 
-## config-check — validate the app-config (the base is the zero-secret dev/stub config)
+## config-check — validate the app-config: the zero-secret base alone, then the
+## base with the production layer the image runs. --lax on the second because
+## its ${ENV} references are filled in by the deployment, not by this machine.
 config-check:
 	corepack yarn backstage-cli config:check --config app-config.yaml
+	corepack yarn backstage-cli config:check --lax --config app-config.yaml --config app-config.production.yaml
 
 ## secrets — render .env.local from OpenBao (browser OIDC login)
 secrets:
@@ -137,3 +140,9 @@ build-backend:
 ## checkout where that file does not exist, which is the one to deploy.
 image: build-backend
 	corepack yarn build-image
+
+## smoke-postgres — boot the built image on the production config against a
+## real Postgres and assert every plugin migrated (needs docker; run `make
+## image` first, or pass IMAGE=)
+smoke-postgres:
+	bash scripts/smoke-postgres.sh $(IMAGE)
