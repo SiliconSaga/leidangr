@@ -63,6 +63,8 @@ admin -c "CREATE ROLE leidangr LOGIN PASSWORD 'smoke' NOSUPERUSER NOCREATEDB" \
       -c "CREATE DATABASE leidangr OWNER leidangr" \
       -c "REVOKE CONNECT ON DATABASE leidangr FROM PUBLIC" >/dev/null
 
+# Expanded with the +-guard below: bash before 4.4 (macOS ships 3.2) treats an
+# empty array as unbound under `set -u`.
 gh_env=()
 if [[ -n "${GH_TOKEN:-}" ]]; then gh_env=(-e GH_TOKEN); fi
 
@@ -71,7 +73,7 @@ docker run -d --name "$APP" --network "$NET" -p "127.0.0.1:${PORT}:7007" \
   -e POSTGRES_HOST="$PG" -e POSTGRES_PORT=5432 -e POSTGRES_DB=leidangr \
   -e POSTGRES_USER=leidangr -e POSTGRES_PASSWORD=smoke \
   -e PGSSLMODE=disable \
-  "${gh_env[@]}" "$IMAGE" >/dev/null
+  ${gh_env[@]+"${gh_env[@]}"} "$IMAGE" >/dev/null
 
 # Readiness answers 200 only once every plugin has initialised, and a plugin
 # whose migration fails takes the process down. So this loop distinguishes
