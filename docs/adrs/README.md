@@ -20,3 +20,4 @@ These are written as files from the first decision. The Backstage ADR plugin (`@
 | [0012](0012-entity-page-composition.md) | Entity pages: filtered layout for narrow types, appended cards for broad ones |
 | [0013](0013-derived-medals.md) | Medals are derived from applicable trials, not assigned to rungs |
 | [0014](0014-ci-publishes-cd-pulls.md) | CI publishes an image and holds no secrets; the cluster pulls its own |
+| [0015](0015-production-config-layers.md) | Production config ships in the image; clusters differ only by environment |

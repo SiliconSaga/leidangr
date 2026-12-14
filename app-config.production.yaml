@@ -1,55 +1,103 @@
+# The deployed shape, layered over app-config.yaml by the image's CMD.
+# It names no cluster: everything that varies is a ${ENV} reference, set by the
+# workload manifest (non-secret) or an ExternalSecret (secret). See
+# docs/adrs/0015-production-config-layers.md. `make smoke-postgres` boots this
+# file, unmodified, against a real Postgres.
 app:
-  # Should be the same as backend.baseUrl when using the `app-backend` plugin.
-  baseUrl: http://localhost:7007
+  title: Leiðangr
+  # The backend serves the frontend (app-backend), so one URL covers both.
+  baseUrl: ${APP_BASE_URL}
+
+organization:
+  name: SiliconSaga
 
 backend:
-  # Note that the baseUrl should be the URL that the browser and other clients
-  # should use when communicating with the backend, i.e. it needs to be
-  # reachable not just from within the backend host, but from all of your
-  # callers. When its value is "http://localhost:7007", it's strictly private
-  # and can't be reached by others.
-  baseUrl: http://localhost:7007
-  # The listener can also be expressed as a single <host>:<port> string. In this case we bind to
-  # all interfaces, the most permissive setting. The right value depends on your specific deployment.
+  baseUrl: ${APP_BASE_URL}
   listen: ':7007'
-
-  # config options: https://node-postgres.com/apis/client
+  cors:
+    origin: ${APP_BASE_URL}
   database:
     client: pg
+    # One database, a schema per plugin. The default (a database per plugin)
+    # needs CREATEDB, and Mimir vends a single database with an owning role.
+    pluginDivisionMode: schema
+    ensureExists: false
+    ensureSchemaExists: true
     connection:
       host: ${POSTGRES_HOST}
       port: ${POSTGRES_PORT}
       user: ${POSTGRES_USER}
       password: ${POSTGRES_PASSWORD}
-      # https://node-postgres.com/features/ssl
-      # you can set the sslmode configuration option via the `PGSSLMODE` environment variable
-      # see https://www.postgresql.org/docs/current/libpq-ssl.html Table 33.1. SSL Mode Descriptions (e.g. require)
-      # ssl:
-      #   ca: # if you have a CA file and want to verify it you can uncomment this section
-      #     $file: <file-path>/ca/server.crt
+      database: ${POSTGRES_DB}
+      # TLS is chosen by PGSSLMODE in the environment, not here.
 
 auth:
   providers:
-    guest: {}
+    guest:
+      # Without this the guest provider refuses to run under NODE_ENV=production.
+      # One user, nothing exposed yet; OIDC replaces it (ADR 0005, 0015).
+      dangerouslyAllowOutsideDevelopment: true
 
 catalog:
-  # Overrides the default list locations from app-config.yaml as these contain example data.
-  # See https://backstage.io/docs/features/software-catalog/#adding-components-to-the-catalog for more details
-  # on how to get entities into the catalog.
+  # Arrays replace, they do not merge, so this restates app-config.yaml's list:
+  # file targets rebased onto the image's working directory, the create-app
+  # scaffold entities dropped, and the instance's own entities read from GitHub
+  # because the image carries examples/ and nothing else of the source tree.
+  # scripts/lib/production-catalog.test.ts fails when the two lists drift.
   locations:
-    # Local example data, replace this with your production config, these are intended for demo use only.
-    # File locations are relative to the backend process, typically in a deployed context, such as in a Docker container, this will be the root
     - type: file
-      target: ./examples/entities.yaml
-
-    # Local example template
-    - type: file
-      target: ./examples/template/template.yaml
+      target: ./examples/mtl.yaml
       rules:
-        - allow: [Template]
-
-    # Local example organizational data
+        - allow: [Group, Domain, System, Resource, Component, Cycle, Saga]
+    - type: url
+      target: https://github.com/SiliconSaga/leidangr/blob/main/catalog-info.yaml
+      rules:
+        - allow: [Domain, System]
+    - type: url
+      target: https://github.com/SiliconSaga/leidangr/blob/main/plugins/gildi/catalog-info.yaml
+      rules:
+        - allow: [Component]
     - type: file
-      target: ./examples/org.yaml
+      target: ./examples/mock-org/org.yaml
       rules:
         - allow: [User, Group]
+    - type: file
+      target: ./examples/mock-org/software.yaml
+      rules:
+        - allow: [Domain, System, Resource, Component]
+    - type: file
+      target: ./examples/mock-org/repos/tracking-api/catalog-info.yaml
+      rules:
+        - allow: [Component]
+    - type: file
+      target: ./examples/mock-org/repos/security-aspect/catalog-info.yaml
+      rules:
+        - allow: [Component]
+    - type: file
+      target: ./examples/mock-org/repos/security-aspect/template.yaml
+      rules:
+        - allow: [Template]
+    - type: url
+      target: https://github.com/SiliconSaga/volundr/blob/main/aspect/catalog-info.yaml
+      rules:
+        - allow: [Component]
+    - type: url
+      target: https://github.com/SiliconSaga/volundr/blob/main/aspect/template.yaml
+      rules:
+        - allow: [Template]
+    - type: url
+      target: https://github.com/SiliconSaga/hygiene-testsite/blob/main/catalog-info.yaml
+      rules:
+        - allow: [Component]
+    - type: file
+      target: ./examples/mock-org/cycles.yaml
+      rules:
+        - allow: [Cycle, Saga]
+    - type: file
+      target: ./examples/mock-org/guildhall/actions/charter-practice.template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
+      target: ./examples/mock-org/guildhall/actions/guild-actions.template.yaml
+      rules:
+        - allow: [Template]

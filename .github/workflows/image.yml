@@ -83,6 +83,19 @@ jobs:
         tags: |
           type=sha,format=long
           type=raw,value=latest,enable={{is_default_branch}}
+    # Build into the local daemon first and boot it on the production config
+    # against Postgres, so an image that cannot migrate is never pushed. The
+    # push step below rebuilds from the same cache, which costs seconds.
+    - uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: packages/backend/Dockerfile
+        platforms: linux/amd64
+        load: true
+        tags: leidangr:smoke
+        pull: true
+        cache-from: type=gha
+    - run: make smoke-postgres IMAGE=leidangr:smoke
     - uses: docker/build-push-action@v6
       with:
         # The Dockerfile's own header: build with the repo root as context.
